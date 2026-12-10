@@ -13,8 +13,8 @@ import CodeReview from "./components/CodeReview";
 import RepoScan from "./components/RepoScan";
 import Analytics from "./components/Analytics";
 import History from "./components/History";
-
-const LEGACY_APP = "http://localhost:3000";
+import Report from "./components/Report";
+import ScanReport from "./components/ScanReport";
 
 function timeAgo(date) {
   const seconds = Math.floor(
@@ -266,9 +266,7 @@ function App() {
                           className="link"
                           key={review._id}
                           onClick={() =>
-                            window.location.assign(
-                              `${LEGACY_APP}/report.html?id=${review._id}`
-                            )
+                            window.location.assign(`/report/${review._id}`)
                           }
                         >
                           <td>
@@ -310,9 +308,7 @@ function App() {
                           className="link"
                           key={scan._id}
                           onClick={() =>
-                            window.location.assign(
-                              `${LEGACY_APP}/scan.html?id=${scan._id}`
-                            )
+                            window.location.assign(`/scan/${scan._id}`)
                           }
                         >
                           <td className="code">
@@ -378,6 +374,17 @@ function App() {
       />
 
       <Route
+        path="/scan/:id"
+        element={
+          <ScanReport
+            health={health}
+            user={user}
+            onLogout={handleLogout}
+          />
+        }
+      />
+
+      <Route
         path="/analytics"
         element={
           <Analytics
@@ -392,6 +399,17 @@ function App() {
         path="/history"
         element={
           <History
+            health={health}
+            user={user}
+            onLogout={handleLogout}
+          />
+        }
+      />
+
+      <Route
+        path="/report/:id"
+        element={
+          <Report
             health={health}
             user={user}
             onLogout={handleLogout}

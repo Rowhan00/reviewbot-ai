@@ -6,8 +6,6 @@ import { api } from "../api";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 
-const LEGACY_APP = "http://localhost:3000";
-
 function timeAgo(date) {
   const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
 
@@ -309,9 +307,7 @@ function History({ health, user, onLogout }) {
                             onClick={(event) => {
                               if (event.target.closest("button")) return;
 
-                              window.location.assign(
-                                `${LEGACY_APP}/report.html?id=${review._id}`
-                              );
+                              window.location.assign(`/report/${review._id}`);
                             }}
                           >
                             <td>
@@ -412,6 +408,14 @@ function History({ health, user, onLogout }) {
                           <div className="empty">
                             <strong>Could not load scans</strong>
                             {error}
+                            <button
+                              className="btn btn-line btn-sm"
+                              onClick={() =>
+                                setRefreshKey((value) => value + 1)
+                              }
+                            >
+                              Retry
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -430,9 +434,7 @@ function History({ health, user, onLogout }) {
                           className="link"
                           key={scan._id}
                           onClick={() =>
-                            window.location.assign(
-                              `${LEGACY_APP}/scan.html?id=${scan._id}`
-                            )
+                            window.location.assign(`/scan/${scan._id}`)
                           }
                         >
                           <td className="code">
