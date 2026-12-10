@@ -9,6 +9,7 @@ import Header from "./components/Header";
 import StatCard from "./components/StatCard";
 import QuickAction from "./components/QuickAction";
 import ActivityPanel from "./components/ActivityPanel";
+import CodeReview from "./components/CodeReview";
 
 const LEGACY_APP = "http://localhost:3000";
 
@@ -230,7 +231,7 @@ function App() {
                   <QuickAction
                     title="Review code"
                     description="Paste a snippet and get line-by-line issues with fixes."
-                    href={`${LEGACY_APP}/review.html`}
+                    href="/review"
                   />
 
                   <QuickAction
@@ -282,7 +283,7 @@ function App() {
                         <td>
                           <div className="empty">
                             <strong>No reviews yet</strong>
-                            <a href={`${LEGACY_APP}/review.html`}>
+                            <a href="/review">
                               Review your first snippet
                             </a>
                           </div>
@@ -348,6 +349,17 @@ function App() {
               </div>
             </main>
           </div>
+        }
+      />
+
+      <Route
+        path="/review"
+        element={
+          <CodeReview
+            health={health}
+            user={user}
+            onLogout={handleLogout}
+          />
         }
       />
 
