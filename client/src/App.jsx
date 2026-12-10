@@ -10,6 +10,7 @@ import StatCard from "./components/StatCard";
 import QuickAction from "./components/QuickAction";
 import ActivityPanel from "./components/ActivityPanel";
 import CodeReview from "./components/CodeReview";
+import RepoScan from "./components/RepoScan";
 
 const LEGACY_APP = "http://localhost:3000";
 
@@ -237,7 +238,7 @@ function App() {
                   <QuickAction
                     title="Scan a repo"
                     description="Review every source file of a public GitHub repository."
-                    href={`${LEGACY_APP}/scan.html`}
+                    href="/scan"
                   />
 
                   <QuickAction
@@ -337,7 +338,7 @@ function App() {
                         <td>
                           <div className="empty">
                             <strong>No scans yet</strong>
-                            <a href={`${LEGACY_APP}/scan.html`}>
+                            <a href="/scan">
                               Scan a GitHub repo
                             </a>
                           </div>
@@ -356,6 +357,17 @@ function App() {
         path="/review"
         element={
           <CodeReview
+            health={health}
+            user={user}
+            onLogout={handleLogout}
+          />
+        }
+      />
+
+      <Route
+        path="/scan"
+        element={
+          <RepoScan
             health={health}
             user={user}
             onLogout={handleLogout}
