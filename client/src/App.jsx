@@ -1,33 +1,14 @@
+import Sidebar from "./components/Sidebar.jsx";
+import Header from "./components/Header.jsx";
+import StatCard from "./components/StatCard.jsx";
 
 function App() {
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-icon">🤖</span>
-          <h2>ReviewBot AI</h2>
-        </div>
-
-        <p className="nav-heading">MENU</p>
-
-        <nav>
-          <a className="active" href="/">🏠 Dashboard</a>
-          <a href="#review">💻 Code Review</a>
-          <a href="#history">📋 History</a>
-          <a href="#analytics">📊 Analytics</a>
-        </nav>
-
-        <div className="sidebar-status">
-          <span className="status-dot"></span>
-          React Frontend Ready
-        </div>
-      </aside>
+      <Sidebar />
 
       <main className="main">
-        <header className="topbar">
-          <h3>Dashboard</h3>
-          <div className="profile">G</div>
-        </header>
+        <Header />
 
         <section className="welcome">
           <p className="eyebrow">AI POWERED DEVELOPMENT</p>
@@ -39,20 +20,9 @@ function App() {
         </section>
 
         <section className="stats">
-          <div className="card">
-            <span>Total Reviews</span>
-            <h2>--</h2>
-          </div>
-
-          <div className="card">
-            <span>Issues Detected</span>
-            <h2>--</h2>
-          </div>
-
-          <div className="card">
-            <span>Code Quality</span>
-            <h2>--</h2>
-          </div>
+          <StatCard title="Total Reviews" value="--" />
+          <StatCard title="Issues Detected" value="--" />
+          <StatCard title="Code Quality" value="--" />
         </section>
 
         <section className="review-panel" id="review">
@@ -72,9 +42,7 @@ function App() {
           <button disabled>Review Code (Coming Soon)</button>
         </section>
 
-        <footer>
-          ReviewBot AI · React Frontend
-        </footer>
+        <footer>ReviewBot AI · React Frontend</footer>
       </main>
     </div>
   );
