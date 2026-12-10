@@ -1,50 +1,358 @@
-import Sidebar from "./components/Sidebar.jsx";
-import Header from "./components/Header.jsx";
-import StatCard from "./components/StatCard.jsx";
+
+import { useEffect, useState } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+
+import { api } from "./api";
+import AuthScreen from "./components/AuthScreen";
+import Sidebar from "./components/Sidebar";
+import Header from "./components/Header";
+import StatCard from "./components/StatCard";
+import QuickAction from "./components/QuickAction";
+import ActivityPanel from "./components/ActivityPanel";
+
+const LEGACY_APP = "http://localhost:3000";
+
+function timeAgo(date) {
+  const seconds = Math.floor(
+    (Date.now() - new Date(date).getTime()) / 1000
+  );
+
+  if (seconds < 60) return "Just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hr ago`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`;
+
+  return new Date(date).toLocaleDateString("en-IN");
+}
 
 function App() {
+  const [token, setToken] = useState(
+    () => localStorage.getItem("rb_token")
+  );
+
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("rb_user"));
+    } catch {
+      return null;
+    }
+  });
+
+  const [health, setHealth] = useState(null);
+  const [healthError, setHealthError] = useState(false);
+
+  const [analytics, setAnalytics] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [scans, setScans] = useState([]);
+
+  const [loading, setLoading] = useState(Boolean(token));
+  const [dataError, setDataError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    api("/health")
+      .then((result) => {
+        if (active) {
+          setHealth(result);
+          setHealthError(false);
+        }
+      })
+      .catch(() => {
+        if (active) setHealthError(true);
+      });
+
+    if (!token) {
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setLoading(true);
+    setDataError("");
+
+    Promise.all([
+      api("/auth/me"),
+      api("/analytics?days=30"),
+      api("/reviews?limit=6"),
+      api("/scans"),
+    ])
+      .then(([me, analyticsData, reviewData, scanData]) => {
+        if (!active) return;
+
+        setUser(me.user);
+        localStorage.setItem("rb_user", JSON.stringify(me.user));
+
+        setAnalytics(analyticsData);
+        setReviews(reviewData.items || []);
+        setScans(scanData.items || []);
+      })
+      .catch((err) => {
+        if (!active) return;
+
+        if (err.status === 401) {
+          localStorage.removeItem("rb_token");
+          localStorage.removeItem("rb_user");
+          setToken(null);
+          setUser(null);
+        } else {
+          setDataError(err.message);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token, refreshKey]);
+
+  function handleAuthenticated(newToken, newUser) {
+    localStorage.setItem("rb_token", newToken);
+    localStorage.setItem("rb_user", JSON.stringify(newUser));
+
+    setUser(newUser);
+    setToken(newToken);
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("rb_token");
+    localStorage.removeItem("rb_user");
+
+    setToken(null);
+    setUser(null);
+    setAnalytics(null);
+    setReviews([]);
+    setScans([]);
+  }
+
+  if (!token) {
+    return <AuthScreen onAuthenticated={handleAuthenticated} />;
+  }
+
+  const overview = analytics?.overview;
+
+  const formatNumber = (value) =>
+    Number.isFinite(value) ? value.toLocaleString("en-IN") : "—";
+
   return (
-    <div className="app">
-      <Sidebar />
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <div className="app grain">
+            <Sidebar
+              health={health}
+              user={user}
+              onLogout={handleLogout}
+            />
 
-      <main className="main">
-        <Header />
+            <main className="main">
+              <Header />
 
-        <section className="welcome">
-          <p className="eyebrow">AI POWERED DEVELOPMENT</p>
-          <h1>Welcome to ReviewBot AI</h1>
-          <p>
-            Analyze your code, identify bugs and improve code quality
-            with intelligent AI-powered reviews.
-          </p>
-        </section>
+              <div className="content">
+                {healthError && (
+                  <div className="banner">
+                    Backend is unavailable. Start the Express server on port 3000.
+                  </div>
+                )}
 
-        <section className="stats">
-          <StatCard title="Total Reviews" value="--" />
-          <StatCard title="Issues Detected" value="--" />
-          <StatCard title="Code Quality" value="--" />
-        </section>
+                {health?.database === "disconnected" && (
+                  <div className="banner">
+                    MongoDB is disconnected. Check MONGODB_URI in your backend .env.
+                  </div>
+                )}
 
-        <section className="review-panel" id="review">
-          <h2>Start Your Code Review</h2>
-          <p>
-            Your React workspace is ready. Code review functionality
-            will be connected to the existing backend in a later commit.
-          </p>
+                {health && health.engine !== "gemini" && (
+                  <div className="banner">
+                    <div>
+                      <div className="label">AI reviews are off</div>
+                      Reviews are using the built-in rule engine.
+                    </div>
+                    <a
+                      className="btn btn-line btn-sm"
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Get a key
+                    </a>
+                  </div>
+                )}
 
-          <div className="code-placeholder">
-            <span>JavaScript</span>
-            <pre>{`function example() {
-  console.log("Hello ReviewBot AI");
-}`}</pre>
+                {dataError && (
+                  <div className="banner">
+                    <div>
+                      <div className="label">Could not load dashboard data</div>
+                      {dataError}
+                    </div>
+                    <button
+                      className="btn btn-line btn-sm"
+                      onClick={() => setRefreshKey((key) => key + 1)}
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                <section className="stats">
+                  <StatCard
+                    label="Code reviews"
+                    value={loading ? "…" : formatNumber(overview?.reviews)}
+                  />
+
+                  <StatCard
+                    label="Average score"
+                    value={loading ? "…" : formatNumber(overview?.avgScore)}
+                    suffix="/100"
+                  />
+
+                  <StatCard
+                    label="Issues found"
+                    value={loading ? "…" : formatNumber(overview?.issues)}
+                  />
+
+                  <StatCard
+                    label="Repos scanned"
+                    value={loading ? "…" : formatNumber(overview?.scans)}
+                  />
+
+                  <StatCard
+                    label="Files scanned"
+                    value={loading ? "…" : formatNumber(overview?.filesScanned)}
+                  />
+                </section>
+
+                <section className="quick">
+                  <QuickAction
+                    title="Review code"
+                    description="Paste a snippet and get line-by-line issues with fixes."
+                    href={`${LEGACY_APP}/review.html`}
+                  />
+
+                  <QuickAction
+                    title="Scan a repo"
+                    description="Review every source file of a public GitHub repository."
+                    href={`${LEGACY_APP}/scan.html`}
+                  />
+
+                  <QuickAction
+                    title="Analytics"
+                    description="See your score trend and the mistakes you repeat most."
+                    href={`${LEGACY_APP}/analytics.html`}
+                  />
+                </section>
+
+                <section className="grid-2">
+                  <ActivityPanel
+                    title="Recent reviews"
+                    actionText="View all"
+                    actionHref={`${LEGACY_APP}/history.html`}
+                  >
+                    {loading ? (
+                      <tr>
+                        <td><div className="skeleton"></div></td>
+                      </tr>
+                    ) : reviews.length > 0 ? (
+                      reviews.map((review) => (
+                        <tr
+                          className="link"
+                          key={review._id}
+                          onClick={() =>
+                            window.location.assign(
+                              `${LEGACY_APP}/report.html?id=${review._id}`
+                            )
+                          }
+                        >
+                          <td>
+                            <span className={`badge ${review.status}`}>
+                              {review.status}
+                            </span>
+                          </td>
+                          <td className="code">{review.title}</td>
+                          <td className="num score-cell">{review.score}</td>
+                          <td className="time">{timeAgo(review.createdAt)}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td>
+                          <div className="empty">
+                            <strong>No reviews yet</strong>
+                            <a href={`${LEGACY_APP}/review.html`}>
+                              Review your first snippet
+                            </a>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </ActivityPanel>
+
+                  <ActivityPanel
+                    title="Recent scans"
+                    actionText="View all"
+                    actionHref={`${LEGACY_APP}/history.html?tab=scans`}
+                  >
+                    {loading ? (
+                      <tr>
+                        <td><div className="skeleton"></div></td>
+                      </tr>
+                    ) : scans.length > 0 ? (
+                      scans.slice(0, 6).map((scan) => (
+                        <tr
+                          className="link"
+                          key={scan._id}
+                          onClick={() =>
+                            window.location.assign(
+                              `${LEGACY_APP}/scan.html?id=${scan._id}`
+                            )
+                          }
+                        >
+                          <td className="code">
+                            {scan.owner}/{scan.repo}
+                          </td>
+                          <td>
+                            {scan.state === "done" ? (
+                              <span className="label">
+                                {scan.progress?.total || 0} files
+                              </span>
+                            ) : (
+                              <span className="badge warning">
+                                {scan.state}
+                              </span>
+                            )}
+                          </td>
+                          <td className="num score-cell">
+                            {scan.state === "done" ? scan.score : "—"}
+                          </td>
+                          <td className="time">{timeAgo(scan.createdAt)}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td>
+                          <div className="empty">
+                            <strong>No scans yet</strong>
+                            <a href={`${LEGACY_APP}/scan.html`}>
+                              Scan a GitHub repo
+                            </a>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </ActivityPanel>
+                </section>
+              </div>
+            </main>
           </div>
+        }
+      />
 
-          <button disabled>Review Code (Coming Soon)</button>
-        </section>
-
-        <footer>ReviewBot AI · React Frontend</footer>
-      </main>
-    </div>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

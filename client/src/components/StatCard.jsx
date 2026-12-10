@@ -1,8 +1,13 @@
-function StatCard({ title, value }) {
+
+function StatCard({ label, value, suffix = "" }) {
   return (
-    <div className="card">
-      <span>{title}</span>
-      <h2>{value}</h2>
+    <div className="stat">
+      <span className="value">
+        {value}
+        {suffix && <small>{suffix}</small>}
+      </span>
+
+      <span className="label">{label}</span>
     </div>
   );
 }
