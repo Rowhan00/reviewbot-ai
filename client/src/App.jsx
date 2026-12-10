@@ -11,6 +11,8 @@ import QuickAction from "./components/QuickAction";
 import ActivityPanel from "./components/ActivityPanel";
 import CodeReview from "./components/CodeReview";
 import RepoScan from "./components/RepoScan";
+import Analytics from "./components/Analytics";
+import History from "./components/History";
 
 const LEGACY_APP = "http://localhost:3000";
 
@@ -244,7 +246,7 @@ function App() {
                   <QuickAction
                     title="Analytics"
                     description="See your score trend and the mistakes you repeat most."
-                    href={`${LEGACY_APP}/analytics.html`}
+                    href="/analytics"
                   />
                 </section>
 
@@ -252,7 +254,7 @@ function App() {
                   <ActivityPanel
                     title="Recent reviews"
                     actionText="View all"
-                    actionHref={`${LEGACY_APP}/history.html`}
+                    actionHref="/history"
                   >
                     {loading ? (
                       <tr>
@@ -296,7 +298,7 @@ function App() {
                   <ActivityPanel
                     title="Recent scans"
                     actionText="View all"
-                    actionHref={`${LEGACY_APP}/history.html?tab=scans`}
+                    actionHref="/history?tab=scans"
                   >
                     {loading ? (
                       <tr>
@@ -368,6 +370,28 @@ function App() {
         path="/scan"
         element={
           <RepoScan
+            health={health}
+            user={user}
+            onLogout={handleLogout}
+          />
+        }
+      />
+
+      <Route
+        path="/analytics"
+        element={
+          <Analytics
+            health={health}
+            user={user}
+            onLogout={handleLogout}
+          />
+        }
+      />
+
+      <Route
+        path="/history"
+        element={
+          <History
             health={health}
             user={user}
             onLogout={handleLogout}
